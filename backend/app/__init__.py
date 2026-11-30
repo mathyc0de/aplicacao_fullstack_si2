@@ -3,6 +3,7 @@ from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
 from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.blueprints import catalogos_bp, health_bp, servidores_bp
 from app.blueprints.stats import stats_bp
@@ -15,6 +16,14 @@ from app.errors import ApiError, TooManySearchesError
 def create_app(config_class=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if app.config["TRUSTED_PROXIES"] > 0:
+        # Sem isso, atrás de proxy todas as requisições têm o IP do proxy e o
+        # limite por minuto passa a valer para todos os usuários juntos.
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=app.config["TRUSTED_PROXIES"],
+            x_proto=app.config["TRUSTED_PROXIES"],
+        )
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     limiter = Limiter(
