@@ -6,7 +6,10 @@ const ui = {
   tbody: document.querySelector("#results-table tbody"),
   card: document.getElementById("single-card"),
   pagination: document.getElementById("pagination"),
+  hint: document.getElementById("results-hint"),
 };
+
+let currentItems = [];
 
 function setStatus(kind, label) {
   ui.chip.className = `chip ${kind}`;
@@ -19,48 +22,155 @@ function showAlert(message) {
 }
 
 function renderEmpty(message) {
+  currentItems = [];
   ui.table.hidden = true;
+  ui.hint.hidden = true;
   ui.card.hidden = true;
   ui.pagination.hidden = true;
   ui.meta.textContent = message;
 }
 
-function renderSingle(item) {
-  ui.table.hidden = true;
-  ui.card.hidden = false;
+function labelRemuneracao(item) {
+  return item.situacao === "APOSENTADO" ? "Provento bruto" : "Remuneração bruta";
+}
+
+// Cada grupo lista [rótulo, valor já formatado]; campos vazios não aparecem.
+function detailGroups(item) {
+  const orgao = [item.orgao.sigla, item.orgao.nome].filter(Boolean).join(" · ");
+  const remuneracao =
+    item.remuneracao === null || item.remuneracao === undefined
+      ? ""
+      : `${formatMoeda(item.remuneracao)}${
+          item.mes_referencia ? ` (ref. ${formatMes(item.mes_referencia)})` : ""
+        }`;
+  const groups = [
+    {
+      titulo: "Identificação",
+      campos: [
+        ["CPF", item.cpf_mascarado],
+        ["Matrícula", item.matricula],
+        ["Situação", formatSituacao(item.situacao)],
+      ],
+    },
+    {
+      titulo: "Vínculo",
+      campos: [
+        ["Cargo", item.cargo.descricao],
+        ["Classe", item.classe],
+        ["Padrão", item.padrao],
+        ["Nível", item.nivel],
+        ["Órgão", orgao],
+        ["UF de exercício", item.uf],
+        ["UF da sede do órgão", item.orgao.uf_sede],
+      ],
+    },
+    {
+      titulo: "Remuneração",
+      campos: [[labelRemuneracao(item), remuneracao]],
+    },
+  ];
+  if (item.situacao === "APOSENTADO") {
+    groups.push({
+      titulo: "Aposentadoria",
+      campos: [
+        ["Tipo", item.tipo_aposentadoria],
+        ["Data", formatData(item.data_aposentadoria)],
+        ["Fundamento legal", item.fundamento_legal],
+        ["Portaria", item.portaria],
+      ],
+    });
+  }
+  return groups
+    .map((group) => ({ ...group, campos: group.campos.filter(([, valor]) => valor) }))
+    .filter((group) => group.campos.length > 0);
+}
+
+function renderDetail(item, { closable }) {
+  const sections = detailGroups(item)
+    .map(
+      (group) => `
+        <section class="detail-group">
+          <h4>${escapeHtml(group.titulo)}</h4>
+          <dl>
+            ${group.campos
+              .map(([rotulo, valor]) => `<dt>${escapeHtml(rotulo)}</dt><dd>${escapeHtml(valor)}</dd>`)
+              .join("")}
+          </dl>
+        </section>`
+    )
+    .join("");
   ui.card.innerHTML = `
-    <h3>${escapeHtml(item.nome)}</h3>
-    <dl>
-      <dt>Cargo</dt><dd>${escapeHtml(item.cargo.descricao)}</dd>
-      <dt>Órgão</dt><dd>${escapeHtml(item.orgao.sigla)} · ${escapeHtml(item.orgao.nome)}</dd>
-      <dt>UF</dt><dd>${escapeHtml(item.uf || "—")}</dd>
-      <dt>Situação</dt><dd>${escapeHtml(item.situacao)}</dd>
-      <dt>CPF</dt><dd>${escapeHtml(item.cpf_mascarado || "—")}</dd>
-      <dt>Matrícula</dt><dd>${escapeHtml(item.matricula || "—")}</dd>
-      <dt>Remuneração</dt><dd>${escapeHtml(formatMoeda(item.remuneracao) || "—")}${
-        item.mes_referencia ? ` (ref. ${escapeHtml(formatMes(item.mes_referencia))})` : ""
-      }</dd>
-      <dt>Aposentadoria</dt><dd>${escapeHtml(item.tipo_aposentadoria || "—")} ${escapeHtml(formatData(item.data_aposentadoria))}</dd>
-    </dl>
+    <header class="detail-head">
+      <h3>${escapeHtml(item.nome)}</h3>
+      ${closable ? '<button type="button" class="btn ghost detail-close">Fechar</button>' : ""}
+    </header>
+    <div class="detail-grid">${sections}</div>
   `;
+  ui.card.hidden = false;
+  if (closable) {
+    ui.card.querySelector(".detail-close").addEventListener("click", closeDetail);
+  }
+}
+
+function renderSingle(item) {
+  currentItems = [item];
+  ui.table.hidden = true;
+  ui.hint.hidden = true;
+  renderDetail(item, { closable: false });
+}
+
+function selectRow(index) {
+  const item = currentItems[index];
+  if (!item) return;
+  ui.tbody.querySelectorAll("tr").forEach((row) => {
+    row.classList.toggle("selected", Number(row.dataset.index) === index);
+    row.setAttribute("aria-selected", String(Number(row.dataset.index) === index));
+  });
+  renderDetail(item, { closable: true });
+  ui.card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function closeDetail() {
+  ui.card.hidden = true;
+  ui.tbody.querySelectorAll("tr.selected").forEach((row) => {
+    row.classList.remove("selected");
+    row.setAttribute("aria-selected", "false");
+  });
 }
 
 function renderTable(items) {
+  currentItems = items;
   ui.card.hidden = true;
   ui.table.hidden = false;
+  ui.hint.hidden = false;
   ui.tbody.innerHTML = items
     .map(
-      (item) => `
-        <tr>
+      (item, index) => `
+        <tr data-index="${index}" tabindex="0" aria-selected="false"
+            title="Ver todos os dados de ${escapeHtml(item.nome)}">
           <td>${escapeHtml(item.nome)}</td>
           <td>${escapeHtml(item.cargo.descricao)}</td>
           <td>${escapeHtml(item.orgao.sigla || item.orgao.nome)}</td>
           <td>${escapeHtml(item.uf || "—")}</td>
-          <td>${escapeHtml(item.situacao)}</td>
+          <td>${escapeHtml(formatSituacao(item.situacao))}</td>
           <td class="num">${escapeHtml(formatMoeda(item.remuneracao) || "—")}</td>
         </tr>`
     )
     .join("");
+}
+
+function bindResultsTable() {
+  const pick = (event) => {
+    const row = event.target.closest("tr[data-index]");
+    if (row) selectRow(Number(row.dataset.index));
+  };
+  ui.tbody.addEventListener("click", pick);
+  ui.tbody.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      pick(event);
+    }
+  });
 }
 
 function fillSelect(select, values, getValue, getLabel) {

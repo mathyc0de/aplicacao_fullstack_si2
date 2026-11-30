@@ -59,27 +59,76 @@ td.num {
   white-space: nowrap;
 }
 
+tbody tr[data-index] {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+tbody tr[data-index]:hover,
+tbody tr[data-index]:focus-visible {
+  background: rgba(62, 207, 142, 0.08);
+  outline: none;
+}
+
+tbody tr.selected {
+  background: rgba(215, 179, 106, 0.14);
+}
+
+.results-hint {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .single-card {
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 18px;
+  margin-bottom: 18px;
   background: rgba(5, 16, 22, 0.55);
 }
 
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
 .single-card h3 {
-  margin: 0 0 8px;
+  margin: 0;
   font-family: var(--serif);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px 28px;
+}
+
+.detail-group h4 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--accent);
 }
 
 .single-card dl {
   display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 8px 12px;
+  grid-template-columns: minmax(110px, 38%) 1fr;
+  gap: 6px 12px;
   margin: 0;
 }
 
 .single-card dt {
   color: var(--muted);
+}
+
+.single-card dd {
+  margin: 0;
+  overflow-wrap: break-word;
 }
 
 .pagination {
