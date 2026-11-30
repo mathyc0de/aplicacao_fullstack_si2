@@ -9,6 +9,7 @@ import os
 import re
 import sys
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Iterator
 
@@ -27,6 +28,8 @@ CARREIRAS_COLS = [
 ]
 
 UF_RE = re.compile(r"^[A-Z]{2}$")
+VALOR_RE = re.compile(r"^[0-9]{1,3}(\.[0-9]{3})*,[0-9]{2}$")
+MES_ARQUIVO_RE = re.compile(r"([0-9]{2})([0-9]{4})")
 # Linhas de subtotal que os arquivos de carreira trazem no meio dos dados.
 TOTAL_RE = re.compile(r"^TOTAL( DA CARREIRA [0-9]+| GERAL)\s*:?$", re.IGNORECASE)
 BATCH_LOG = 100_000
@@ -45,6 +48,21 @@ def parse_ddmmaaaa(value: str) -> date | None:
         return date(int(value[4:]), int(value[2:4]), int(value[:2]))
     except ValueError:
         return None
+
+
+def parse_valor(value: str) -> Decimal | None:
+    value = clean(value)
+    if not VALOR_RE.match(value):
+        return None
+    return Decimal(value.replace(".", "").replace(",", "."))
+
+
+def mes_referencia(path: Path) -> date | None:
+    """Mês de referência a partir do MMAAAA no nome do arquivo."""
+    match = MES_ARQUIVO_RE.search(path.name)
+    if not match or not 1 <= int(match.group(1)) <= 12:
+        return None
+    return date(int(match.group(2)), int(match.group(1)), 1)
 
 
 def nome_valido(nome: str) -> bool:
@@ -70,6 +88,7 @@ def aposentado_tuple(row: dict[str, str]):
     nome = clean(row.get("nome", ""), 200)
     if not nome_valido(nome):
         return None
+    nivel = clean(row["nivel"], 10)
     return (
         nome,
         clean(row["cpf"], 14) or None,
@@ -78,8 +97,13 @@ def aposentado_tuple(row: dict[str, str]):
         clean(row["sigla_orgao"], 30) or None,
         clean(row["cargo"], 200) or "NAO INFORMADO",
         clean(row["classe"], 10) or None,
+        clean(row["padrao"], 10) or None,
+        None if nivel == "000" else nivel or None,
         clean(row["tipo_aposentadoria"], 80) or None,
+        clean(row["fund_legal"], 200) or None,
+        clean(row["portaria"]).strip(" ,")[:200] or None,
         parse_ddmmaaaa(row["dt_inatividade"]),
+        parse_valor(row["valor"]),
     )
 
 
@@ -94,6 +118,7 @@ def carreira_tuple(row: dict[str, str]):
         clean(row["cargo"], 200) or "NAO INFORMADO",
         uf if UF_RE.match(uf) else None,
         clean(row["orgao"], 200) or "NAO INFORMADO",
+        parse_valor(row["valor"]),
     )
 
 
@@ -137,7 +162,8 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         """
         CREATE TEMP TABLE stg_aposentados (
             nome text, cpf text, matricula text, orgao text, sigla text,
-            cargo text, classe text, tipo text, dt date
+            cargo text, classe text, padrao text, nivel text, tipo text,
+            fund_legal text, portaria text, dt date, valor numeric
         ) ON COMMIT DROP
         """
     )
@@ -146,7 +172,8 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         rows = (r for _, r in zip(range(limit), rows))
     total = copy_into(
         cursor, "stg_aposentados",
-        ["nome", "cpf", "matricula", "orgao", "sigla", "cargo", "classe", "tipo", "dt"],
+        ["nome", "cpf", "matricula", "orgao", "sigla", "cargo", "classe", "padrao", "nivel",
+         "tipo", "fund_legal", "portaria", "dt", "valor"],
         rows, "aposentados",
     )
 
@@ -168,18 +195,20 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
     cursor.execute(
         """
         INSERT INTO servidores (
-            nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, situacao,
-            tipo_aposentadoria, data_aposentadoria
+            nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, padrao, nivel,
+            situacao, remuneracao, mes_referencia, tipo_aposentadoria,
+            data_aposentadoria, fundamento_legal, portaria
         )
-        SELECT s.nome, s.cpf, s.matricula, c.id, o.id, s.classe, 'APOSENTADO',
-               s.tipo, s.dt
+        SELECT s.nome, s.cpf, s.matricula, c.id, o.id, s.classe, s.padrao, s.nivel,
+               'APOSENTADO', s.valor, %s, s.tipo, s.dt, s.fund_legal, s.portaria
         FROM stg_aposentados s
         JOIN (SELECT upper(descricao) AS k, min(id) AS id FROM cargos GROUP BY 1) c
              ON c.k = upper(s.cargo)
         JOIN (SELECT DISTINCT ON (upper(nome)) upper(nome) AS k, id
               FROM orgaos ORDER BY upper(nome), id) o
              ON o.k = upper(s.orgao)
-        """
+        """,
+        (mes_referencia(path),),
     )
     return total
 
@@ -188,7 +217,7 @@ def load_carreiras(cursor, path: Path, limit: int | None) -> int:
     cursor.execute(
         """
         CREATE TEMP TABLE stg_carreiras (
-            nome text, cpf text, cargo text, uf text, orgao text
+            nome text, cpf text, cargo text, uf text, orgao text, valor numeric
         ) ON COMMIT DROP
         """
     )
@@ -197,7 +226,7 @@ def load_carreiras(cursor, path: Path, limit: int | None) -> int:
         rows = (r for _, r in zip(range(limit), rows))
     total = copy_into(
         cursor, "stg_carreiras",
-        ["nome", "cpf", "cargo", "uf", "orgao"],
+        ["nome", "cpf", "cargo", "uf", "orgao", "valor"],
         rows, "carreiras",
     )
 
@@ -228,15 +257,19 @@ def load_carreiras(cursor, path: Path, limit: int | None) -> int:
     )
     cursor.execute(
         """
-        INSERT INTO servidores (nome, cpf_mascarado, cargo_id, orgao_id, uf, situacao)
-        SELECT s.nome, s.cpf, c.id, o.id, COALESCE(s.uf, o.uf_sede), 'ATIVO'
+        INSERT INTO servidores (
+            nome, cpf_mascarado, cargo_id, orgao_id, uf, situacao, remuneracao, mes_referencia
+        )
+        SELECT s.nome, s.cpf, c.id, o.id, COALESCE(s.uf, o.uf_sede), 'ATIVO',
+               s.valor, %s
         FROM stg_carreiras s
         JOIN (SELECT upper(descricao) AS k, min(id) AS id FROM cargos GROUP BY 1) c
              ON c.k = upper(s.cargo)
         JOIN (SELECT DISTINCT ON (upper(nome)) upper(nome) AS k, id, uf_sede
               FROM orgaos ORDER BY upper(nome), id) o
              ON o.k = upper(s.orgao)
-        """
+        """,
+        (mes_referencia(path),),
     )
     return total
 

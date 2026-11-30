@@ -2,6 +2,16 @@
 # Os nomes são procurados sem diferenciar maiúsculas: APOSENTADOS_MMAAAA.csv,
 # aposentados_MMAAAA.csv, CARREIRA_MMAAAA.txt etc.
 
+# Converte o MMAAAA do nome do arquivo em AAAA-MM-01 (vazio se não houver).
+mes_referencia_do_arquivo() {
+    local base
+    base=$(basename "$1")
+    if [[ $base =~ ([0-9]{2})([0-9]{4}) ]] \
+        && (( 10#${BASH_REMATCH[1]} >= 1 && 10#${BASH_REMATCH[1]} <= 12 )); then
+        echo "${BASH_REMATCH[2]}-${BASH_REMATCH[1]}-01"
+    fi
+}
+
 importar_oficial() {
     local apos="" carr="" f
 
@@ -32,8 +42,12 @@ importar_oficial() {
     echo "import_oficial: aposentados=${apos:-nenhum} carreiras=${carr:-nenhum}"
 
     local vars=()
-    [ -n "$apos" ] && vars+=(-v "apos_file=$apos")
-    [ -n "$carr" ] && vars+=(-v "carr_file=$carr")
+    if [ -n "$apos" ]; then
+        vars+=(-v "apos_file=$apos" -v "apos_ref=$(mes_referencia_do_arquivo "$apos")")
+    fi
+    if [ -n "$carr" ]; then
+        vars+=(-v "carr_file=$carr" -v "carr_ref=$(mes_referencia_do_arquivo "$carr")")
+    fi
 
     PGHOST= PGHOSTADDR= psql -v ON_ERROR_STOP=1 --no-psqlrc --no-password \
         --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
@@ -55,6 +69,13 @@ BEGIN
 EXCEPTION WHEN others THEN
     RETURN NULL;
 END
+$$;
+
+-- Valores no formato brasileiro: "9.996,79", "0,00".
+CREATE FUNCTION pg_temp.valor_br(t text) RETURNS numeric
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN t ~ '^[0-9]{1,3}(\.[0-9]{3})*,[0-9]{2}$'
+                THEN replace(replace(t, '.', ''), ',', '.')::numeric END
 $$;
 
 -- Os arquivos trazem linhas de subtotal ("TOTAL DA CARREIRA 001:",
@@ -87,8 +108,13 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[5]), 30)                                AS sigla,
        left(coalesce(pg_temp.limpa(f[7]), 'NAO INFORMADO'), 200)    AS cargo,
        left(pg_temp.limpa(f[8]), 10)                                AS classe,
+       left(pg_temp.limpa(f[9]), 10)                                AS padrao,
+       left(NULLIF(pg_temp.limpa(f[11]), '000'), 10)                AS nivel,
        left(pg_temp.limpa(f[12]), 80)                               AS tipo,
-       pg_temp.data_br(pg_temp.limpa(f[15]))                        AS dt
+       left(pg_temp.limpa(f[13]), 200)                              AS fund_legal,
+       left(NULLIF(btrim(pg_temp.limpa(f[14]), ' ,'), ''), 200)     AS portaria,
+       pg_temp.data_br(pg_temp.limpa(f[15]))                        AS dt,
+       pg_temp.valor_br(pg_temp.limpa(f[18]))                       AS valor
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_apos) x
 WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
@@ -105,11 +131,13 @@ WHERE NOT EXISTS (SELECT 1 FROM orgaos o WHERE upper(o.nome) = upper(a.orgao))
 ORDER BY upper(a.orgao);
 
 INSERT INTO servidores (
-    nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, situacao,
-    tipo_aposentadoria, data_aposentadoria
+    nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, padrao, nivel,
+    situacao, remuneracao, mes_referencia, tipo_aposentadoria,
+    data_aposentadoria, fundamento_legal, portaria
 )
-SELECT a.nome, a.cpf, a.matricula, c.id, o.id, a.classe, 'APOSENTADO',
-       a.tipo, a.dt
+SELECT a.nome, a.cpf, a.matricula, c.id, o.id, a.classe, a.padrao, a.nivel,
+       'APOSENTADO', a.valor, NULLIF(:'apos_ref', '')::date, a.tipo,
+       a.dt, a.fund_legal, a.portaria
 FROM apos a
 JOIN cargos c ON upper(c.descricao) = upper(a.cargo)
 JOIN orgaos o ON upper(o.nome) = upper(a.orgao);
@@ -126,7 +154,8 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(coalesce(pg_temp.limpa(f[4]), 'NAO INFORMADO'), 200)    AS cargo,
        CASE WHEN upper(pg_temp.limpa(f[5])) ~ '^[A-Z]{2}$'
             THEN upper(pg_temp.limpa(f[5])) END                     AS uf,
-       left(coalesce(pg_temp.limpa(f[6]), 'NAO INFORMADO'), 200)    AS orgao
+       left(coalesce(pg_temp.limpa(f[6]), 'NAO INFORMADO'), 200)    AS orgao,
+       pg_temp.valor_br(pg_temp.limpa(f[8]))                        AS valor
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_carr) x
 WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
@@ -146,8 +175,11 @@ FROM (SELECT upper(orgao) AS k, mode() WITHIN GROUP (ORDER BY uf) AS uf
       FROM carr GROUP BY 1) x
 WHERE o.uf_sede IS NULL AND x.uf IS NOT NULL AND upper(o.nome) = x.k;
 
-INSERT INTO servidores (nome, cpf_mascarado, cargo_id, orgao_id, uf, situacao)
-SELECT c2.nome, c2.cpf, c.id, o.id, coalesce(c2.uf, o.uf_sede), 'ATIVO'
+INSERT INTO servidores (
+    nome, cpf_mascarado, cargo_id, orgao_id, uf, situacao, remuneracao, mes_referencia
+)
+SELECT c2.nome, c2.cpf, c.id, o.id, coalesce(c2.uf, o.uf_sede), 'ATIVO',
+       c2.valor, NULLIF(:'carr_ref', '')::date
 FROM carr c2
 JOIN cargos c ON upper(c.descricao) = upper(c2.cargo)
 JOIN orgaos o ON upper(o.nome) = upper(c2.orgao);

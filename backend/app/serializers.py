@@ -1,3 +1,11 @@
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _decimal(value):
+    return float(value) if value is not None else None
+
+
 def serialize_servidor(row: dict) -> dict:
     return {
         "id": row["id"],
@@ -6,11 +14,15 @@ def serialize_servidor(row: dict) -> dict:
         "matricula": row["matricula"],
         "uf": row["uf"],
         "situacao": row["situacao"],
-        "tipo_aposentadoria": row["tipo_aposentadoria"],
-        "data_aposentadoria": row["data_aposentadoria"].isoformat()
-        if row["data_aposentadoria"]
-        else None,
         "classe": row["classe"],
+        "padrao": row["padrao"],
+        "nivel": row["nivel"],
+        "remuneracao": _decimal(row["remuneracao"]),
+        "mes_referencia": _iso(row["mes_referencia"]),
+        "tipo_aposentadoria": row["tipo_aposentadoria"],
+        "data_aposentadoria": _iso(row["data_aposentadoria"]),
+        "fundamento_legal": row["fundamento_legal"],
+        "portaria": row["portaria"],
         "cargo": {
             "id": row["cargo_id"],
             "descricao": row["cargo"],
