@@ -1,11 +1,27 @@
+# Importa os arquivos do dados.gov.br colocados em db/data (montado em /data).
+# Os nomes são procurados sem diferenciar maiúsculas: APOSENTADOS_MMAAAA.csv,
+# aposentados_MMAAAA.csv, CARREIRA_MMAAAA.txt etc.
+
 importar_oficial() {
     local apos="" carr="" f
 
+    shopt -s nocaseglob
     for f in /data/APOSENTADOS*.csv; do
         if [ -f "$f" ]; then apos="$f"; break; fi
     done
     for f in /data/CARREIRA*.txt /data/CARREIRA*.csv; do
         if [ -f "$f" ]; then carr="$f"; break; fi
+    done
+    shopt -u nocaseglob
+
+    # Avisa sobre arquivos que não seguem os nomes esperados (ex.: erro de
+    # digitação), para não importar só parte dos dados em silêncio.
+    for f in /data/*; do
+        [ -f "$f" ] || continue
+        if [ "$f" != "$apos" ] && [ "$f" != "$carr" ]; then
+            echo "import_oficial: AVISO: arquivo ignorado: $f" \
+                "(esperado APOSENTADOS_MMAAAA.csv ou CARREIRA_MMAAAA.txt)"
+        fi
     done
 
     if [ -z "$apos" ] && [ -z "$carr" ]; then
@@ -41,6 +57,15 @@ EXCEPTION WHEN others THEN
 END
 $$;
 
+-- Os arquivos trazem linhas de subtotal ("TOTAL DA CARREIRA 001:",
+-- "TOTAL GERAL:") e, às vezes, a linha de cabeçalho: nenhuma é servidor.
+CREATE FUNCTION pg_temp.linha_valida(nome text) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT length(nome) >= 2
+       AND lower(nome) <> 'nome'
+       AND nome !~* '^TOTAL( DA CARREIRA [0-9]+| GERAL)\s*:?$'
+$$;
+
 DROP INDEX IF EXISTS idx_servidores_nome_norm, idx_servidores_nome_trgm,
     idx_servidores_cargo, idx_servidores_orgao, idx_servidores_uf,
     idx_servidores_situacao, idx_servidores_filtros, idx_orgaos_sigla,
@@ -49,9 +74,11 @@ DROP INDEX IF EXISTS idx_servidores_nome_norm, idx_servidores_nome_trgm,
 TRUNCATE servidores, cargos, orgaos RESTART IDENTITY;
 
 \if :{?apos_file}
+-- Sem HEADER: o arquivo de aposentados costuma vir sem cabeçalho, e o
+-- cabeçalho, quando existe, é descartado por linha_valida().
 CREATE TEMP TABLE raw_apos (linha text) ON COMMIT DROP;
 COPY raw_apos FROM :'apos_file'
-    WITH (FORMAT csv, DELIMITER E'\x02', QUOTE E'\x01', HEADER true, ENCODING 'LATIN1');
+    WITH (FORMAT csv, DELIMITER E'\x02', QUOTE E'\x01', ENCODING 'LATIN1');
 
 CREATE TEMP TABLE apos ON COMMIT DROP AS
 SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
@@ -65,7 +92,7 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[12]), 80)                               AS tipo,
        pg_temp.data_br(pg_temp.limpa(f[15]))                        AS dt
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_apos) x
-WHERE length(pg_temp.limpa(f[1])) >= 2;
+WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
 INSERT INTO cargos (descricao, classe)
 SELECT DISTINCT ON (upper(cargo)) cargo, classe FROM apos ORDER BY upper(cargo)
@@ -91,7 +118,7 @@ JOIN orgaos o ON upper(o.nome) = upper(a.orgao);
 \if :{?carr_file}
 CREATE TEMP TABLE raw_carr (linha text) ON COMMIT DROP;
 COPY raw_carr FROM :'carr_file'
-    WITH (FORMAT csv, DELIMITER E'\x02', QUOTE E'\x01', HEADER true, ENCODING 'LATIN1');
+    WITH (FORMAT csv, DELIMITER E'\x02', QUOTE E'\x01', ENCODING 'LATIN1');
 
 CREATE TEMP TABLE carr ON COMMIT DROP AS
 SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
@@ -102,7 +129,7 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
             THEN upper(pg_temp.limpa(f[5])) END                     AS uf,
        left(coalesce(pg_temp.limpa(f[6]), 'NAO INFORMADO'), 200)    AS orgao
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_carr) x
-WHERE length(pg_temp.limpa(f[1])) >= 2;
+WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
 INSERT INTO cargos (descricao, carreira)
 SELECT DISTINCT ON (upper(cargo)) cargo, carreira FROM carr ORDER BY upper(cargo)

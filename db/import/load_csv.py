@@ -27,6 +27,8 @@ CARREIRAS_COLS = [
 ]
 
 UF_RE = re.compile(r"^[A-Z]{2}$")
+# Linhas de subtotal que os arquivos de carreira trazem no meio dos dados.
+TOTAL_RE = re.compile(r"^TOTAL( DA CARREIRA [0-9]+| GERAL)\s*:?$", re.IGNORECASE)
 BATCH_LOG = 100_000
 
 
@@ -43,6 +45,10 @@ def parse_ddmmaaaa(value: str) -> date | None:
         return date(int(value[4:]), int(value[2:4]), int(value[:2]))
     except ValueError:
         return None
+
+
+def nome_valido(nome: str) -> bool:
+    return len(nome) >= 2 and nome.lower() != "nome" and not TOTAL_RE.match(nome)
 
 
 def read_rows(path: Path, columns: list[str]) -> Iterator[dict[str, str]]:
@@ -62,7 +68,7 @@ def read_rows(path: Path, columns: list[str]) -> Iterator[dict[str, str]]:
 
 def aposentado_tuple(row: dict[str, str]):
     nome = clean(row.get("nome", ""), 200)
-    if len(nome) < 2:
+    if not nome_valido(nome):
         return None
     return (
         nome,
@@ -70,7 +76,7 @@ def aposentado_tuple(row: dict[str, str]):
         clean(row["matricula"], 20) or None,
         clean(row["orgao"], 200) or "NAO INFORMADO",
         clean(row["sigla_orgao"], 30) or None,
-        clean(row["orgao_vinculacao"], 20) or None,
+        clean(row["orgao_vinculacao"], 200) or None,
         clean(row["cargo"], 200) or "NAO INFORMADO",
         clean(row["classe"], 10) or None,
         clean(row["tipo_aposentadoria"], 80) or None,
@@ -80,7 +86,7 @@ def aposentado_tuple(row: dict[str, str]):
 
 def carreira_tuple(row: dict[str, str]):
     nome = clean(row.get("nome", ""), 200)
-    if len(nome) < 2:
+    if not nome_valido(nome):
         return None
     uf = clean(row["uf_upag"]).upper()
     return (
