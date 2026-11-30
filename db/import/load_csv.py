@@ -103,6 +103,7 @@ def aposentado_tuple(row: dict[str, str]):
         clean(row["fund_legal"], 200) or None,
         clean(row["portaria"]).strip(" ,")[:200] or None,
         parse_ddmmaaaa(row["dt_inatividade"]),
+        parse_ddmmaaaa(row["dt_ingresso"]),
         parse_valor(row["valor"]),
     )
 
@@ -163,7 +164,8 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         CREATE TEMP TABLE stg_aposentados (
             nome text, cpf text, matricula text, orgao text, sigla text,
             cargo text, classe text, padrao text, nivel text, tipo text,
-            fund_legal text, portaria text, dt date, valor numeric
+            fund_legal text, portaria text, dt date,
+            data_ingresso date, valor numeric
         ) ON COMMIT DROP
         """
     )
@@ -173,7 +175,7 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
     total = copy_into(
         cursor, "stg_aposentados",
         ["nome", "cpf", "matricula", "orgao", "sigla", "cargo", "classe", "padrao", "nivel",
-         "tipo", "fund_legal", "portaria", "dt", "valor"],
+         "tipo", "fund_legal", "portaria", "dt", "data_ingresso", "valor"],
         rows, "aposentados",
     )
 
