@@ -29,15 +29,15 @@ function renderSingle(item) {
   ui.table.hidden = true;
   ui.card.hidden = false;
   ui.card.innerHTML = `
-    <h3>${item.nome}</h3>
+    <h3>${escapeHtml(item.nome)}</h3>
     <dl>
-      <dt>Cargo</dt><dd>${item.cargo.descricao}</dd>
-      <dt>Órgão</dt><dd>${item.orgao.sigla} · ${item.orgao.nome}</dd>
-      <dt>UF</dt><dd>${item.uf || "—"}</dd>
-      <dt>Situação</dt><dd>${item.situacao}</dd>
-      <dt>CPF</dt><dd>${item.cpf_mascarado || "—"}</dd>
-      <dt>Matrícula</dt><dd>${item.matricula || "—"}</dd>
-      <dt>Aposentadoria</dt><dd>${item.tipo_aposentadoria || "—"} ${item.data_aposentadoria || ""}</dd>
+      <dt>Cargo</dt><dd>${escapeHtml(item.cargo.descricao)}</dd>
+      <dt>Órgão</dt><dd>${escapeHtml(item.orgao.sigla)} · ${escapeHtml(item.orgao.nome)}</dd>
+      <dt>UF</dt><dd>${escapeHtml(item.uf || "—")}</dd>
+      <dt>Situação</dt><dd>${escapeHtml(item.situacao)}</dd>
+      <dt>CPF</dt><dd>${escapeHtml(item.cpf_mascarado || "—")}</dd>
+      <dt>Matrícula</dt><dd>${escapeHtml(item.matricula || "—")}</dd>
+      <dt>Aposentadoria</dt><dd>${escapeHtml(item.tipo_aposentadoria || "—")} ${escapeHtml(item.data_aposentadoria || "")}</dd>
     </dl>
   `;
 }
@@ -49,11 +49,11 @@ function renderTable(items) {
     .map(
       (item) => `
         <tr>
-          <td>${item.nome}</td>
-          <td>${item.cargo.descricao}</td>
-          <td>${item.orgao.sigla || item.orgao.nome}</td>
-          <td>${item.uf || "—"}</td>
-          <td>${item.situacao}</td>
+          <td>${escapeHtml(item.nome)}</td>
+          <td>${escapeHtml(item.cargo.descricao)}</td>
+          <td>${escapeHtml(item.orgao.sigla || item.orgao.nome)}</td>
+          <td>${escapeHtml(item.uf || "—")}</td>
+          <td>${escapeHtml(item.situacao)}</td>
         </tr>`
     )
     .join("");
@@ -69,5 +69,5 @@ function fillSelect(select, values, getValue, getLabel) {
 }
 
 function fillDatalist(list, values) {
-  list.innerHTML = values.map((value) => `<option value="${value}"></option>`).join("");
+  list.innerHTML = values.map((value) => `<option value="${escapeHtml(value)}"></option>`).join("");
 }
