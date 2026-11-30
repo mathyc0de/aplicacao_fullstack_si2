@@ -9,7 +9,7 @@ from app.blueprints import catalogos_bp, health_bp, servidores_bp
 from app.blueprints.stats import stats_bp
 from app.logging_setup import configure_logging
 from app.config import Config
-from app.db import close_connection
+from app.db import close_connection, describe_database_url
 from app.errors import ApiError, TooManySearchesError
 
 
@@ -35,6 +35,7 @@ def create_app(config_class=Config) -> Flask:
     limiter.limit(app.config["RATE_LIMIT"])(servidores_bp)
 
     configure_logging()
+    app.logger.info(describe_database_url(app.config["DATABASE_URL"]))
     app.register_blueprint(health_bp)
     app.register_blueprint(servidores_bp)
     app.register_blueprint(catalogos_bp)
