@@ -37,7 +37,10 @@ function renderSingle(item) {
       <dt>Situação</dt><dd>${escapeHtml(item.situacao)}</dd>
       <dt>CPF</dt><dd>${escapeHtml(item.cpf_mascarado || "—")}</dd>
       <dt>Matrícula</dt><dd>${escapeHtml(item.matricula || "—")}</dd>
-      <dt>Aposentadoria</dt><dd>${escapeHtml(item.tipo_aposentadoria || "—")} ${escapeHtml(item.data_aposentadoria || "")}</dd>
+      <dt>Remuneração</dt><dd>${escapeHtml(formatMoeda(item.remuneracao) || "—")}${
+        item.mes_referencia ? ` (ref. ${escapeHtml(formatMes(item.mes_referencia))})` : ""
+      }</dd>
+      <dt>Aposentadoria</dt><dd>${escapeHtml(item.tipo_aposentadoria || "—")} ${escapeHtml(formatData(item.data_aposentadoria))}</dd>
     </dl>
   `;
 }
@@ -54,6 +57,7 @@ function renderTable(items) {
           <td>${escapeHtml(item.orgao.sigla || item.orgao.nome)}</td>
           <td>${escapeHtml(item.uf || "—")}</td>
           <td>${escapeHtml(item.situacao)}</td>
+          <td class="num">${escapeHtml(formatMoeda(item.remuneracao) || "—")}</td>
         </tr>`
     )
     .join("");

@@ -52,6 +52,13 @@ th {
   font-weight: 500;
 }
 
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .single-card {
   border: 1px solid var(--line);
   border-radius: 16px;
