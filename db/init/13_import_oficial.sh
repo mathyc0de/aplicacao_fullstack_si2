@@ -67,9 +67,8 @@ LANGUAGE sql IMMUTABLE AS $$
 $$;
 
 DROP INDEX IF EXISTS idx_servidores_nome_norm, idx_servidores_nome_trgm,
-    idx_servidores_cargo, idx_servidores_orgao, idx_servidores_uf,
-    idx_servidores_situacao, idx_servidores_filtros, idx_orgaos_sigla,
-    idx_orgaos_nome_trgm;
+    idx_servidores_cargo, idx_servidores_orgao, idx_servidores_filtros,
+    idx_orgaos_nome_trgm, idx_orgaos_sigla_trgm, idx_cargos_descricao_trgm;
 
 TRUNCATE servidores, cargos, orgaos RESTART IDENTITY;
 
