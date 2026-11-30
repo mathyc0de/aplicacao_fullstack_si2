@@ -20,9 +20,8 @@ def _filters(params: SearchParams) -> tuple[list[str], list]:
         clauses.append("s.nome_normalizado LIKE %s")
         values.append(normalize_nome(params.similar))
     if params.cargo:
-        clauses.append("(unaccent(s.cargo) ILIKE unaccent(%s) OR unaccent(s.carreira) ILIKE unaccent(%s))")
-        like = f"%{params.cargo}%"
-        values.extend([like, like])
+        clauses.append("unaccent(s.cargo) ILIKE unaccent(%s)")
+        values.append(f"%{params.cargo}%")
     if params.orgao:
         clauses.append(
             "(unaccent(s.orgao) ILIKE unaccent(%s) OR unaccent(s.orgao_sigla) ILIKE unaccent(%s))"
@@ -47,13 +46,12 @@ def search_servidores(params: SearchParams) -> dict:
     with db_cursor() as cursor:
         if params.cargo:
             cursor.execute(
-                "SELECT 1 FROM cargos WHERE unaccent(descricao) ILIKE unaccent(%s) "
-                "OR unaccent(carreira) ILIKE unaccent(%s) LIMIT 1",
-                (f"%{params.cargo}%", f"%{params.cargo}%"),
+                "SELECT 1 FROM cargos WHERE unaccent(descricao) ILIKE unaccent(%s) LIMIT 1",
+                (f"%{params.cargo}%",),
             )
             if cursor.fetchone() is None:
                 raise InvalidCargoError(
-                    f"Cargo ou carreira não encontrado: {params.cargo}.",
+                    f"Cargo não encontrado: {params.cargo}.",
                     details={"cargo": params.cargo},
                 )
         if params.orgao:

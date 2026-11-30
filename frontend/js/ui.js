@@ -32,13 +32,11 @@ function renderSingle(item) {
     <h3>${item.nome}</h3>
     <dl>
       <dt>Cargo</dt><dd>${item.cargo.descricao}</dd>
-      <dt>Carreira</dt><dd>${item.cargo.carreira || "—"}</dd>
       <dt>Órgão</dt><dd>${item.orgao.sigla} · ${item.orgao.nome}</dd>
-      <dt>UF</dt><dd>${item.uf}</dd>
+      <dt>UF</dt><dd>${item.uf || "—"}</dd>
       <dt>Situação</dt><dd>${item.situacao}</dd>
       <dt>CPF</dt><dd>${item.cpf_mascarado || "—"}</dd>
       <dt>Matrícula</dt><dd>${item.matricula || "—"}</dd>
-      <dt>Regime</dt><dd>${item.regime_juridico || "—"}</dd>
       <dt>Aposentadoria</dt><dd>${item.tipo_aposentadoria || "—"} ${item.data_aposentadoria || ""}</dd>
     </dl>
   `;
@@ -54,7 +52,7 @@ function renderTable(items) {
           <td>${item.nome}</td>
           <td>${item.cargo.descricao}</td>
           <td>${item.orgao.sigla || item.orgao.nome}</td>
-          <td>${item.uf}</td>
+          <td>${item.uf || "—"}</td>
           <td>${item.situacao}</td>
         </tr>`
     )

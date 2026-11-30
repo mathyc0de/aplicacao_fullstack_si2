@@ -69,7 +69,7 @@ $$;
 DROP INDEX IF EXISTS idx_servidores_nome_norm, idx_servidores_nome_trgm,
     idx_servidores_cargo, idx_servidores_orgao, idx_servidores_uf,
     idx_servidores_situacao, idx_servidores_filtros, idx_orgaos_sigla,
-    idx_orgaos_nome_trgm, idx_cargos_carreira;
+    idx_orgaos_nome_trgm;
 
 TRUNCATE servidores, cargos, orgaos RESTART IDENTITY;
 
@@ -86,7 +86,6 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[3]), 20)                                AS matricula,
        left(coalesce(pg_temp.limpa(f[4]), 'NAO INFORMADO'), 200)    AS orgao,
        left(pg_temp.limpa(f[5]), 30)                                AS sigla,
-       left(pg_temp.limpa(f[6]), 200)                               AS orgao_sup,
        left(coalesce(pg_temp.limpa(f[7]), 'NAO INFORMADO'), 200)    AS cargo,
        left(pg_temp.limpa(f[8]), 10)                                AS classe,
        left(pg_temp.limpa(f[12]), 80)                               AS tipo,
@@ -94,22 +93,24 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_apos) x
 WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
-INSERT INTO cargos (descricao, classe)
-SELECT DISTINCT ON (upper(cargo)) cargo, classe FROM apos ORDER BY upper(cargo)
+INSERT INTO cargos (descricao)
+SELECT DISTINCT ON (upper(cargo)) cargo FROM apos ORDER BY upper(cargo)
 ON CONFLICT (upper(descricao)) DO NOTHING;
 
-INSERT INTO orgaos (nome, sigla, uf_sede, orgao_superior)
-SELECT DISTINCT ON (upper(a.orgao)) a.orgao, a.sigla, 'DF', a.orgao_sup
+-- O arquivo de aposentados não informa UF: uf_sede fica NULL aqui e é
+-- preenchida depois a partir dos ativos, se houver arquivo de carreiras.
+INSERT INTO orgaos (nome, sigla)
+SELECT DISTINCT ON (upper(a.orgao)) a.orgao, a.sigla
 FROM apos a
 WHERE NOT EXISTS (SELECT 1 FROM orgaos o WHERE upper(o.nome) = upper(a.orgao))
 ORDER BY upper(a.orgao);
 
 INSERT INTO servidores (
-    nome, cpf_mascarado, matricula, cargo_id, orgao_id, uf, situacao,
-    tipo_aposentadoria, data_aposentadoria, regime_juridico
+    nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, situacao,
+    tipo_aposentadoria, data_aposentadoria
 )
-SELECT a.nome, a.cpf, a.matricula, c.id, o.id, o.uf_sede, 'APOSENTADO',
-       a.tipo, a.dt, 'Regime Jurídico Único'
+SELECT a.nome, a.cpf, a.matricula, c.id, o.id, a.classe, 'APOSENTADO',
+       a.tipo, a.dt
 FROM apos a
 JOIN cargos c ON upper(c.descricao) = upper(a.cargo)
 JOIN orgaos o ON upper(o.nome) = upper(a.orgao);
@@ -123,7 +124,6 @@ COPY raw_carr FROM :'carr_file'
 CREATE TEMP TABLE carr ON COMMIT DROP AS
 SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[2]), 14)                                AS cpf,
-       left(pg_temp.limpa(f[3]), 200)                               AS carreira,
        left(coalesce(pg_temp.limpa(f[4]), 'NAO INFORMADO'), 200)    AS cargo,
        CASE WHEN upper(pg_temp.limpa(f[5])) ~ '^[A-Z]{2}$'
             THEN upper(pg_temp.limpa(f[5])) END                     AS uf,
@@ -131,15 +131,21 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_carr) x
 WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
 
-INSERT INTO cargos (descricao, carreira)
-SELECT DISTINCT ON (upper(cargo)) cargo, carreira FROM carr ORDER BY upper(cargo)
+INSERT INTO cargos (descricao)
+SELECT DISTINCT ON (upper(cargo)) cargo FROM carr ORDER BY upper(cargo)
 ON CONFLICT (upper(descricao)) DO NOTHING;
 
 INSERT INTO orgaos (nome, uf_sede)
-SELECT min(c.orgao), coalesce(mode() WITHIN GROUP (ORDER BY c.uf), 'DF')
+SELECT min(c.orgao), mode() WITHIN GROUP (ORDER BY c.uf)
 FROM carr c
 WHERE NOT EXISTS (SELECT 1 FROM orgaos o WHERE upper(o.nome) = upper(c.orgao))
 GROUP BY upper(c.orgao);
+
+UPDATE orgaos o
+SET uf_sede = x.uf
+FROM (SELECT upper(orgao) AS k, mode() WITHIN GROUP (ORDER BY uf) AS uf
+      FROM carr GROUP BY 1) x
+WHERE o.uf_sede IS NULL AND x.uf IS NOT NULL AND upper(o.nome) = x.k;
 
 INSERT INTO servidores (nome, cpf_mascarado, cargo_id, orgao_id, uf, situacao)
 SELECT c2.nome, c2.cpf, c.id, o.id, coalesce(c2.uf, o.uf_sede), 'ATIVO'

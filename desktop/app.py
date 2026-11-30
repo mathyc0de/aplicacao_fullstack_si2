@@ -82,7 +82,7 @@ class ConsultaApp(tk.Tk):
                     item["nome"],
                     item["cargo"]["descricao"],
                     item["orgao"]["sigla"],
-                    item["uf"],
+                    item["uf"] or "—",
                     item["situacao"],
                 ),
             )

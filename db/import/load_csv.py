@@ -76,7 +76,6 @@ def aposentado_tuple(row: dict[str, str]):
         clean(row["matricula"], 20) or None,
         clean(row["orgao"], 200) or "NAO INFORMADO",
         clean(row["sigla_orgao"], 30) or None,
-        clean(row["orgao_vinculacao"], 200) or None,
         clean(row["cargo"], 200) or "NAO INFORMADO",
         clean(row["classe"], 10) or None,
         clean(row["tipo_aposentadoria"], 80) or None,
@@ -92,7 +91,6 @@ def carreira_tuple(row: dict[str, str]):
     return (
         nome,
         clean(row["cpf"], 14) or None,
-        clean(row["codigo_carreira"], 200) or None,
         clean(row["cargo"], 200) or "NAO INFORMADO",
         uf if UF_RE.match(uf) else None,
         clean(row["orgao"], 200) or "NAO INFORMADO",
@@ -139,7 +137,7 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         """
         CREATE TEMP TABLE stg_aposentados (
             nome text, cpf text, matricula text, orgao text, sigla text,
-            orgao_sup text, cargo text, classe text, tipo text, dt date
+            cargo text, classe text, tipo text, dt date
         ) ON COMMIT DROP
         """
     )
@@ -148,21 +146,21 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         rows = (r for _, r in zip(range(limit), rows))
     total = copy_into(
         cursor, "stg_aposentados",
-        ["nome", "cpf", "matricula", "orgao", "sigla", "orgao_sup", "cargo", "classe", "tipo", "dt"],
+        ["nome", "cpf", "matricula", "orgao", "sigla", "cargo", "classe", "tipo", "dt"],
         rows, "aposentados",
     )
 
     cursor.execute(
         """
-        INSERT INTO cargos (descricao, classe)
-        SELECT DISTINCT ON (upper(cargo)) cargo, classe FROM stg_aposentados
+        INSERT INTO cargos (descricao)
+        SELECT DISTINCT ON (upper(cargo)) cargo FROM stg_aposentados
         ON CONFLICT (upper(descricao)) DO NOTHING
         """
     )
     cursor.execute(
         """
-        INSERT INTO orgaos (nome, sigla, uf_sede, orgao_superior)
-        SELECT DISTINCT ON (upper(s.orgao)) s.orgao, s.sigla, 'DF', s.orgao_sup
+        INSERT INTO orgaos (nome, sigla)
+        SELECT DISTINCT ON (upper(s.orgao)) s.orgao, s.sigla
         FROM stg_aposentados s
         WHERE NOT EXISTS (SELECT 1 FROM orgaos o WHERE upper(o.nome) = upper(s.orgao))
         """
@@ -170,15 +168,15 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
     cursor.execute(
         """
         INSERT INTO servidores (
-            nome, cpf_mascarado, matricula, cargo_id, orgao_id, uf, situacao,
-            tipo_aposentadoria, data_aposentadoria, regime_juridico
+            nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, situacao,
+            tipo_aposentadoria, data_aposentadoria
         )
-        SELECT s.nome, s.cpf, s.matricula, c.id, o.id, o.uf_sede, 'APOSENTADO',
-               s.tipo, s.dt, 'Regime Jurídico Único'
+        SELECT s.nome, s.cpf, s.matricula, c.id, o.id, s.classe, 'APOSENTADO',
+               s.tipo, s.dt
         FROM stg_aposentados s
         JOIN (SELECT upper(descricao) AS k, min(id) AS id FROM cargos GROUP BY 1) c
              ON c.k = upper(s.cargo)
-        JOIN (SELECT DISTINCT ON (upper(nome)) upper(nome) AS k, id, uf_sede
+        JOIN (SELECT DISTINCT ON (upper(nome)) upper(nome) AS k, id
               FROM orgaos ORDER BY upper(nome), id) o
              ON o.k = upper(s.orgao)
         """
@@ -190,7 +188,7 @@ def load_carreiras(cursor, path: Path, limit: int | None) -> int:
     cursor.execute(
         """
         CREATE TEMP TABLE stg_carreiras (
-            nome text, cpf text, carreira text, cargo text, uf text, orgao text
+            nome text, cpf text, cargo text, uf text, orgao text
         ) ON COMMIT DROP
         """
     )
@@ -199,24 +197,33 @@ def load_carreiras(cursor, path: Path, limit: int | None) -> int:
         rows = (r for _, r in zip(range(limit), rows))
     total = copy_into(
         cursor, "stg_carreiras",
-        ["nome", "cpf", "carreira", "cargo", "uf", "orgao"],
+        ["nome", "cpf", "cargo", "uf", "orgao"],
         rows, "carreiras",
     )
 
     cursor.execute(
         """
-        INSERT INTO cargos (descricao, carreira)
-        SELECT DISTINCT ON (upper(cargo)) cargo, carreira FROM stg_carreiras
+        INSERT INTO cargos (descricao)
+        SELECT DISTINCT ON (upper(cargo)) cargo FROM stg_carreiras
         ON CONFLICT (upper(descricao)) DO NOTHING
         """
     )
     cursor.execute(
         """
         INSERT INTO orgaos (nome, uf_sede)
-        SELECT s.orgao, COALESCE(mode() WITHIN GROUP (ORDER BY s.uf), 'DF')
+        SELECT min(s.orgao), mode() WITHIN GROUP (ORDER BY s.uf)
         FROM stg_carreiras s
         WHERE NOT EXISTS (SELECT 1 FROM orgaos o WHERE upper(o.nome) = upper(s.orgao))
-        GROUP BY s.orgao
+        GROUP BY upper(s.orgao)
+        """
+    )
+    cursor.execute(
+        """
+        UPDATE orgaos o
+        SET uf_sede = x.uf
+        FROM (SELECT upper(orgao) AS k, mode() WITHIN GROUP (ORDER BY uf) AS uf
+              FROM stg_carreiras GROUP BY 1) x
+        WHERE o.uf_sede IS NULL AND x.uf IS NOT NULL AND upper(o.nome) = x.k
         """
     )
     cursor.execute(

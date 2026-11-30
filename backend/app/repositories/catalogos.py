@@ -5,7 +5,7 @@ from app.serializers import serialize_cargo, serialize_orgao
 def list_cargos() -> list[dict]:
     with db_cursor() as cursor:
         cursor.execute(
-            "SELECT id, descricao, classe, carreira, jornada FROM cargos ORDER BY descricao"
+            "SELECT id, descricao FROM cargos ORDER BY descricao"
         )
         return [serialize_cargo(row) for row in cursor.fetchall()]
 
@@ -13,7 +13,7 @@ def list_cargos() -> list[dict]:
 def list_orgaos() -> list[dict]:
     with db_cursor() as cursor:
         cursor.execute(
-            "SELECT id, codigo, nome, sigla, uf_sede, orgao_superior FROM orgaos ORDER BY nome"
+            "SELECT id, nome, sigla, uf_sede FROM orgaos ORDER BY nome"
         )
         return [serialize_orgao(row) for row in cursor.fetchall()]
 
@@ -21,6 +21,7 @@ def list_orgaos() -> list[dict]:
 def list_ufs() -> list[dict]:
     with db_cursor() as cursor:
         cursor.execute(
-            "SELECT uf, COUNT(*) AS total FROM servidores GROUP BY uf ORDER BY uf"
+            "SELECT uf, COUNT(*) AS total FROM servidores "
+            "WHERE uf IS NOT NULL GROUP BY uf ORDER BY uf"
         )
         return [{"uf": row["uf"], "total": row["total"]} for row in cursor.fetchall()]
