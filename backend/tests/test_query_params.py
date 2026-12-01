@@ -22,3 +22,16 @@ def test_rejeita_parametro_desconhecido(app):
     with app.app_context():
         with pytest.raises(InvalidParameterError):
             parse_search_params({"foo": "bar", "uf": "SP"})
+
+
+def test_ordena_por_remuneracao(app):
+    with app.app_context():
+        params = parse_search_params({"uf": "DF", "ordenar": "remuneracao"})
+        assert params.ordenar == "remuneracao"
+        assert params.ordem == "desc"
+
+
+def test_rejeita_ordenacao_invalida(app):
+    with app.app_context():
+        with pytest.raises(InvalidParameterError):
+            parse_search_params({"uf": "DF", "ordenar": "cpf"})

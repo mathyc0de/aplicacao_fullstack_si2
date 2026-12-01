@@ -1,5 +1,24 @@
 let lastFilters = {};
 
+function hasActiveFilters(filters = lastFilters) {
+  return ["nome", "similar", "cargo", "orgao", "uf", "situacao"].some(
+    (key) => filters[key]
+  );
+}
+
+function syncSortButtons() {
+  const current = lastFilters.ordenar || "nome";
+  const direction = lastFilters.ordem || (current === "remuneracao" ? "desc" : "asc");
+  document.querySelectorAll(".sort-btn").forEach((btn) => {
+    const header = btn.closest("th");
+    if (btn.dataset.ordenar === current) {
+      header.setAttribute("aria-sort", direction === "desc" ? "descending" : "ascending");
+    } else {
+      header.removeAttribute("aria-sort");
+    }
+  });
+}
+
 async function runSearch(page = 1) {
   showAlert("");
   setStatus("idle", "consultando");
@@ -19,6 +38,7 @@ async function runSearch(page = 1) {
       renderTable(payload.items);
     }
     updatePagination(payload);
+    syncSortButtons();
     setStatus("ok", "ok");
   } catch (error) {
     renderEmpty("Não foi possível concluir a consulta.");
@@ -32,7 +52,11 @@ function bindSearchForm() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
-      lastFilters = collectFilters(form);
+      lastFilters = {
+        ...collectFilters(form),
+        ordenar: lastFilters.ordenar,
+        ordem: lastFilters.ordem,
+      };
       runSearch(1);
     } catch (error) {
       showAlert(error.message);
@@ -43,6 +67,9 @@ function bindSearchForm() {
     lastFilters = {};
     showAlert("");
     renderEmpty("Informe um filtro para iniciar a consulta.");
+    document.querySelectorAll(".sort-btn").forEach((btn) => {
+      btn.closest("th").removeAttribute("aria-sort");
+    });
     setStatus("idle", "aguardando");
   });
   document.getElementById("prev-page").addEventListener("click", () => {
@@ -50,5 +77,24 @@ function bindSearchForm() {
   });
   document.getElementById("next-page").addEventListener("click", () => {
     if (Pagination.hasNext) runSearch(Pagination.page + 1);
+  });
+}
+
+function bindSortHeaders() {
+  document.querySelectorAll(".sort-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!hasActiveFilters()) {
+        showAlert("Informe um filtro para iniciar a consulta.");
+        return;
+      }
+      const key = btn.dataset.ordenar;
+      if (lastFilters.ordenar === key) {
+        lastFilters.ordem = lastFilters.ordem === "desc" ? "asc" : "desc";
+      } else {
+        lastFilters.ordenar = key;
+        lastFilters.ordem = key === "remuneracao" ? "desc" : "asc";
+      }
+      runSearch(1);
+    });
   });
 }

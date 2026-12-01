@@ -10,14 +10,14 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/reset.css?v=4" />
-    <link rel="stylesheet" href="css/tokens.css?v=4" />
-    <link rel="stylesheet" href="css/layout.css?v=4" />
-    <link rel="stylesheet" href="css/forms.css?v=4" />
-    <link rel="stylesheet" href="css/results.css?v=4" />
-    <link rel="stylesheet" href="css/responsive.css?v=4" />
-    <link rel="stylesheet" href="css/animations.css?v=4" />
-    <link rel="stylesheet" href="css/chip.css?v=4" />
+    <link rel="stylesheet" href="css/reset.css?v=6" />
+    <link rel="stylesheet" href="css/tokens.css?v=6" />
+    <link rel="stylesheet" href="css/layout.css?v=6" />
+    <link rel="stylesheet" href="css/forms.css?v=6" />
+    <link rel="stylesheet" href="css/results.css?v=6" />
+    <link rel="stylesheet" href="css/responsive.css?v=6" />
+    <link rel="stylesheet" href="css/animations.css?v=6" />
+    <link rel="stylesheet" href="css/chip.css?v=6" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -101,12 +101,16 @@
           <table id="results-table" hidden>
             <thead>
               <tr>
-                <th>Nome</th>
+                <th>
+                  <button type="button" class="sort-btn" data-ordenar="nome">Nome</button>
+                </th>
                 <th>Cargo</th>
                 <th>Órgão</th>
-                <th>UF</th>
+                <th class="col-uf">UF</th>
                 <th>Situação</th>
-                <th class="num">Remuneração</th>
+                <th class="num">
+                  <button type="button" class="sort-btn" data-ordenar="remuneracao">Remuneração</button>
+                </th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -120,15 +124,15 @@
       </section>
     </main>
 
-    <script src="js/errors.js"></script>
-    <script src="js/state.js"></script>
-    <script src="js/formatters.js"></script>
-    <script src="js/config.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/validators.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/pagination.js"></script>
-    <script src="js/search.js"></script>
-    <script src="js/main.js"></script>
+    <script src="js/errors.js?v=6"></script>
+    <script src="js/state.js?v=6"></script>
+    <script src="js/formatters.js?v=6"></script>
+    <script src="js/config.js?v=6"></script>
+    <script src="js/api.js?v=6"></script>
+    <script src="js/validators.js?v=6"></script>
+    <script src="js/ui.js?v=6"></script>
+    <script src="js/pagination.js?v=6"></script>
+    <script src="js/search.js?v=6"></script>
+    <script src="js/main.js?v=6"></script>
   </body>
 </html>

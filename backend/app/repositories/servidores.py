@@ -66,6 +66,39 @@ def _filters(cursor, params: SearchParams) -> tuple[str, list]:
     return where, values
 
 
+_ORDER_COLUMNS = {
+    "nome": "s.nome",
+    "remuneracao": "s.remuneracao",
+}
+_has_remuneracao: bool | None = None
+
+
+def _view_has_remuneracao(cursor) -> bool:
+    global _has_remuneracao
+    if _has_remuneracao is None:
+        cursor.execute(
+            """
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'vw_servidores'
+              AND column_name = 'remuneracao'
+            """
+        )
+        _has_remuneracao = cursor.fetchone() is not None
+    return _has_remuneracao
+
+
+def _order_sql(cursor, params: SearchParams) -> str:
+    column = _ORDER_COLUMNS[params.ordenar]
+    direction = "DESC" if params.ordem == "desc" else "ASC"
+    if params.ordenar == "remuneracao":
+        if not _view_has_remuneracao(cursor):
+            return "s.nome ASC"
+        return f"{column} {direction} NULLS LAST, s.nome ASC"
+    return f"{column} {direction}"
+
+
 def search_servidores(params: SearchParams) -> dict:
     with db_cursor() as cursor:
         where, values = _filters(cursor, params)
@@ -82,8 +115,9 @@ def search_servidores(params: SearchParams) -> dict:
             )
 
         meta = paginate(total, params.page, params.limit)
+        order_sql = _order_sql(cursor, params)
         cursor.execute(
-            f"SELECT * FROM vw_servidores s{where} ORDER BY s.nome LIMIT %s OFFSET %s",
+            f"SELECT * FROM vw_servidores s{where} ORDER BY {order_sql} LIMIT %s OFFSET %s",
             [*values, params.limit, meta["offset"]],
         )
         items = [serialize_servidor(row) for row in cursor.fetchall()]

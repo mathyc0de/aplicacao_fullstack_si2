@@ -10,6 +10,10 @@ from app.validators.nome import validate_nome_exato, validate_similar
 from app.validators.uf import validate_uf
 
 
+SORT_FIELDS = {"nome", "remuneracao"}
+SORT_DIRS = {"asc", "desc"}
+
+
 @dataclass(frozen=True)
 class SearchParams:
     nome: str | None
@@ -20,6 +24,8 @@ class SearchParams:
     situacao: str | None
     page: int
     limit: int
+    ordenar: str
+    ordem: str
 
 
 def _optional_text(raw: str | None, field: str, *, min_len: int = 2) -> str | None:
@@ -47,7 +53,19 @@ def _positive_int(raw: str | None, field: str, default: int, maximum: int | None
 
 
 def parse_search_params(args) -> SearchParams:
-    allowed = {"nome", "similar", "cargo", "uf", "orgao", "situacao", "page", "limit", "per_page"}
+    allowed = {
+        "nome",
+        "similar",
+        "cargo",
+        "uf",
+        "orgao",
+        "situacao",
+        "page",
+        "limit",
+        "per_page",
+        "ordenar",
+        "ordem",
+    }
     unknown = sorted(set(args.keys()) - allowed)
     if unknown:
         raise InvalidParameterError(
@@ -95,6 +113,30 @@ def parse_search_params(args) -> SearchParams:
     if not any([nome, similar, cargo, uf, orgao, situacao]):
         raise InvalidParameterError("Informe ao menos um filtro de busca.")
 
+    ordenar_raw = args.get("ordenar")
+    if ordenar_raw:
+        reject_sql_payload(ordenar_raw, "ordenar")
+        ordenar = ordenar_raw.strip().lower()
+        if ordenar not in SORT_FIELDS:
+            raise InvalidParameterError(
+                "Ordenação inválida. Use nome ou remuneracao.",
+                details={"ordenar": ordenar_raw},
+            )
+    else:
+        ordenar = "nome"
+
+    ordem_raw = args.get("ordem")
+    if ordem_raw:
+        reject_sql_payload(ordem_raw, "ordem")
+        ordem = ordem_raw.strip().lower()
+        if ordem not in SORT_DIRS:
+            raise InvalidParameterError(
+                "Direção inválida. Use asc ou desc.",
+                details={"ordem": ordem_raw},
+            )
+    else:
+        ordem = "desc" if ordenar == "remuneracao" else "asc"
+
     return SearchParams(
         nome=nome,
         similar=similar,
@@ -104,4 +146,6 @@ def parse_search_params(args) -> SearchParams:
         situacao=situacao,
         page=page,
         limit=limit,
+        ordenar=ordenar,
+        ordem=ordem,
     )

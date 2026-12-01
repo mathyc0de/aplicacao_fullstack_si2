@@ -34,7 +34,7 @@ Parar: `docker compose down`. Apagar o banco: `docker compose down -v`.
 A busca exige pelo menos um filtro. Paginação: `page` e `limit` (máx. 100).
 
 ```
-GET /api/servidores?nome=&similar=&cargo=&uf=&orgao=&situacao=&page=1&limit=20
+GET /api/servidores?nome=&similar=&cargo=&uf=&orgao=&situacao=&ordenar=remuneracao&ordem=desc&page=1&limit=20
 GET /api/servidores/<id>
 GET /api/cargos
 GET /api/orgaos
@@ -44,6 +44,7 @@ GET /health
 ```
 
 `situacao` aceita `ATIVO` ou `APOSENTADO`. `nome` e `similar` não podem ir juntos.
+`ordenar` aceita `nome` ou `remuneracao`; `ordem` aceita `asc` ou `desc`.
 
 ```
 GET /api/servidores?uf=DF&page=1

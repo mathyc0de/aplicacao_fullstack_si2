@@ -65,4 +65,13 @@
   .actions {
     grid-column: 1 / -1;
   }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    table-layout: auto;
+    min-width: 36rem;
+  }
 }
