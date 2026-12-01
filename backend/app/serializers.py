@@ -21,6 +21,7 @@ def serialize_servidor(row: dict) -> dict:
         "mes_referencia": _iso(row["mes_referencia"]),
         "tipo_aposentadoria": row["tipo_aposentadoria"],
         "data_aposentadoria": _iso(row["data_aposentadoria"]),
+        "data_ingresso": _iso(row["data_ingresso"]),
         "fundamento_legal": row["fundamento_legal"],
         "portaria": row["portaria"],
         "cargo": {
