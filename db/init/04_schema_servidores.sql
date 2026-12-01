@@ -4,6 +4,7 @@ CREATE TABLE servidores (
     nome_normalizado    VARCHAR(200) GENERATED ALWAYS AS (normalize_nome(nome)) STORED,
     cpf_mascarado       VARCHAR(14),
     matricula           VARCHAR(20),
+    data_ingresso       DATE,
     cargo_id            INTEGER NOT NULL REFERENCES cargos (id),
     orgao_id            INTEGER NOT NULL REFERENCES orgaos (id),
     classe              VARCHAR(10),
