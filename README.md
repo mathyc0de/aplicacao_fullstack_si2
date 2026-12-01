@@ -56,15 +56,17 @@ limita buscas simultâneas (429).
 
 ## Importação
 
-Sem CSVs em `db/data/`, o banco sobe com dados de exemplo. Para a base oficial,
-coloque `APOSENTADOS_*.csv` e `CARREIRA_*.txt` nessa pasta e recrie o volume:
+Os CSVs oficiais não entram no repositório (`APOSENTADOS_*.csv` e
+`CARREIRA_*.txt`, `;`, ISO-8859-1). Sem eles em `db/data/`, o banco sobe com
+dados de exemplo. Com os arquivos, recrie o volume:
 
 ```bash
 docker compose down -v
 docker compose up --build
 ```
 
-Detalhes em `db/import/README.md`.
+A primeira carga da base oficial leva alguns minutos. Se a importação falhar,
+o banco permanece com o exemplo. Carga manual: `db/import/load_csv.py`.
 
 ## Testes
 
