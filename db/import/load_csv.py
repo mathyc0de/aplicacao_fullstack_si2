@@ -199,10 +199,10 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
         INSERT INTO servidores (
             nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, padrao, nivel,
             situacao, remuneracao, mes_referencia, tipo_aposentadoria,
-            data_aposentadoria, fundamento_legal, portaria
+            data_aposentadoria, fundamento_legal, portaria, data_ingresso
         )
         SELECT s.nome, s.cpf, s.matricula, c.id, o.id, s.classe, s.padrao, s.nivel,
-               'APOSENTADO', s.valor, %s, s.tipo, s.dt, s.fund_legal, s.portaria
+               'APOSENTADO', s.valor, %s, s.tipo, s.dt, s.fund_legal, s.portaria, s.data_ingresso
         FROM stg_aposentados s
         JOIN (SELECT upper(descricao) AS k, min(id) AS id FROM cargos GROUP BY 1) c
              ON c.k = upper(s.cargo)

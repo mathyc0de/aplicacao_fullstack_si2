@@ -1,4 +1,4 @@
-CREATE VIEW vw_servidores AS
+CREATE OR REPLACE VIEW vw_servidores AS
 SELECT
     s.id,
     s.nome,
@@ -21,7 +21,8 @@ SELECT
     o.id AS orgao_id,
     o.nome AS orgao,
     o.sigla AS orgao_sigla,
-    o.uf_sede
+    o.uf_sede,
+    s.data_ingresso
 FROM servidores s
 JOIN cargos c ON c.id = s.cargo_id
 JOIN orgaos o ON o.id = s.orgao_id;

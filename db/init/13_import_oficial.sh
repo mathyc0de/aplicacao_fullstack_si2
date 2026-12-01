@@ -114,6 +114,7 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[13]), 200)                              AS fund_legal,
        left(NULLIF(btrim(pg_temp.limpa(f[14]), ' ,'), ''), 200)     AS portaria,
        pg_temp.data_br(pg_temp.limpa(f[15]))                        AS dt,
+       pg_temp.data_br(pg_temp.limpa(f[17]))                        AS data_ingresso,
        pg_temp.valor_br(pg_temp.limpa(f[18]))                       AS valor
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_apos) x
 WHERE pg_temp.linha_valida(pg_temp.limpa(f[1]));
@@ -133,11 +134,11 @@ ORDER BY upper(a.orgao);
 INSERT INTO servidores (
     nome, cpf_mascarado, matricula, cargo_id, orgao_id, classe, padrao, nivel,
     situacao, remuneracao, mes_referencia, tipo_aposentadoria,
-    data_aposentadoria, fundamento_legal, portaria
+    data_aposentadoria, fundamento_legal, portaria, data_ingresso
 )
 SELECT a.nome, a.cpf, a.matricula, c.id, o.id, a.classe, a.padrao, a.nivel,
        'APOSENTADO', a.valor, NULLIF(:'apos_ref', '')::date, a.tipo,
-       a.dt, a.fund_legal, a.portaria
+       a.dt, a.fund_legal, a.portaria, a.data_ingresso
 FROM apos a
 JOIN cargos c ON upper(c.descricao) = upper(a.cargo)
 JOIN orgaos o ON upper(o.nome) = upper(a.orgao);
