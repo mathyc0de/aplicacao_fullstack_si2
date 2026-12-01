@@ -44,6 +44,17 @@ python3 -m pip install -r requirements.txt
 python3 app.py
 ```
 
+## Teste de carga
+
+Com o ambiente no ar:
+
+```bash
+python3 backend/scripts/load_test.py
+```
+
+O script dispara consultas paralelas contra `/api/servidores` para validar o
+limite de sobrecarga. Detalhes em `docs/cenario-carga.md`.
+
 ## Importação das bases oficiais
 
 Os arquivos oficiais não são versionados. Coloque `APOSENTADOS_*.csv` e
