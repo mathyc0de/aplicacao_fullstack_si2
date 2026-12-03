@@ -5,3 +5,16 @@
 .chip.err {
   background: rgba(255, 139, 122, 0.08);
 }
+
+.chip.wait {
+  color: var(--accent);
+  border-color: rgba(215, 179, 106, 0.4);
+  background: rgba(215, 179, 106, 0.08);
+  animation: chip-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes chip-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

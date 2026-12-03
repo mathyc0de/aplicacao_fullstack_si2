@@ -56,3 +56,9 @@
   color: var(--text);
   border: 1px solid var(--line);
 }
+
+.btn:disabled {
+  cursor: wait;
+  opacity: 0.55;
+  transform: none;
+}

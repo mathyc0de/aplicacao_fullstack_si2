@@ -23,5 +23,6 @@ async function hydrateCatalogs() {
 document.addEventListener("DOMContentLoaded", async () => {
   bindSearchForm();
   bindResultsTable();
+  await waitForBackend();
   await hydrateCatalogs();
 });

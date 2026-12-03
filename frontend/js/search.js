@@ -1,6 +1,7 @@
 let lastFilters = {};
 
 async function runSearch(page = 1) {
+  if (!Backend.ready) return;
   showAlert("");
   setStatus("idle", "consultando");
   try {
@@ -31,6 +32,7 @@ function bindSearchForm() {
   const form = document.getElementById("search-form");
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (!Backend.ready) return;
     try {
       lastFilters = collectFilters(form);
       runSearch(1);
@@ -42,6 +44,7 @@ function bindSearchForm() {
   form.addEventListener("reset", () => {
     lastFilters = {};
     showAlert("");
+    if (!Backend.ready) return;
     renderEmpty("Informe um filtro para iniciar a consulta.");
     setStatus("idle", "aguardando");
   });
