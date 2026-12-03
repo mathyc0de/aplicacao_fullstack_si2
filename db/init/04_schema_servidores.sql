@@ -8,6 +8,7 @@ CREATE TABLE servidores (
     cargo_id            INTEGER NOT NULL REFERENCES cargos (id),
     orgao_id            INTEGER NOT NULL REFERENCES orgaos (id),
     classe              VARCHAR(10),
+    nome_ocorrencia     VARCHAR(200),
     padrao              VARCHAR(10),
     nivel               VARCHAR(10),
     uf                  CHAR(2),

@@ -96,6 +96,7 @@ def aposentado_tuple(row: dict[str, str]):
         clean(row["orgao"], 200) or "NAO INFORMADO",
         clean(row["sigla_orgao"], 30) or None,
         clean(row["cargo"], 200) or "NAO INFORMADO",
+        clean(row["nome_ocorrencia"], 200) or "NAO INFORMADO",
         clean(row["classe"], 10) or None,
         clean(row["padrao"], 10) or None,
         None if nivel == "000" else nivel or None,
@@ -165,7 +166,7 @@ def load_aposentados(cursor, path: Path, limit: int | None) -> int:
             nome text, cpf text, matricula text, orgao text, sigla text,
             cargo text, classe text, padrao text, nivel text, tipo text,
             fund_legal text, portaria text, dt date,
-            data_ingresso date, valor numeric
+            data_ingresso date, valor numeric, nome_ocorrencia text
         ) ON COMMIT DROP
         """
     )
