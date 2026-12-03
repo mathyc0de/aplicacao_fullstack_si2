@@ -22,7 +22,8 @@ SELECT
     o.nome AS orgao,
     o.sigla AS orgao_sigla,
     o.uf_sede,
-    s.data_ingresso
+    s.data_ingresso,
+    s.nome_ocorrencia
 FROM servidores s
 JOIN cargos c ON c.id = s.cargo_id
 JOIN orgaos o ON o.id = s.orgao_id;
