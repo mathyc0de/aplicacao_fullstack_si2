@@ -56,6 +56,7 @@ function detailGroups(item) {
       titulo: "Vínculo",
       campos: [
         ["Cargo", item.cargo.descricao],
+        ["Nomeação", item.nome_ocorrencia],
         ["Data de ingresso no serviço público", formatData(item.data_ingresso)],
         ["Classe", item.classe],
         ["Padrão", item.padrao],

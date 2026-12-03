@@ -14,6 +14,7 @@ def serialize_servidor(row: dict) -> dict:
         "matricula": row.get("matricula"),
         "uf": row.get("uf"),
         "situacao": row["situacao"],
+        "nome_ocorrencia": row["nome_ocorrencia"],
         "classe": row.get("classe") or row.get("cargo_classe"),
         "padrao": row.get("padrao"),
         "nivel": row.get("nivel"),
