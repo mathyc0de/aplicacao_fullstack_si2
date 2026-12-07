@@ -10,6 +10,28 @@ function ufsDoCatalogo(payload) {
   return AppConfig.ufs;
 }
 
+async function waitForBackend({ maxAttempts = 30, intervalMs = 2000 } = {}) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const health = await fetchHealth();
+      if (health?.ok) {
+        return true;
+      }
+    } catch (_) {
+      // Backend ainda inicializando ou em cold start
+    }
+    if (typeof updateStartupLoadingMessage === "function") {
+      updateStartupLoadingMessage(
+        attempt > 3
+          ? `Aguardando o servidor iniciar (tentativa ${attempt})...`
+          : "Inicializando servidor e conectando ao banco..."
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
+  return false;
+}
+
 async function hydrateCatalogs() {
   const [ufs, cargos, orgaos] = await Promise.all([
     fetchUfs().catch(() => ({})),
@@ -33,10 +55,24 @@ async function hydrateCatalogs() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-  await hydrateCatalogs();
   bindSearchForm();
   bindResultsTable();
   if (typeof bindSortHeaders === "function") {
     bindSortHeaders();
+  }
+
+  if (typeof setStartupLoading === "function") {
+    setStartupLoading(true, "Inicializando servidor e conectando ao banco...");
+  }
+
+  const ready = await waitForBackend();
+  if (ready) {
+    await hydrateCatalogs();
+  } else if (typeof showAlert === "function") {
+    showAlert("O servidor demorou para responder. Tente atualizar a página em instantes.");
+  }
+
+  if (typeof setStartupLoading === "function") {
+    setStartupLoading(false);
   }
 });

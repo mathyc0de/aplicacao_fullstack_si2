@@ -61,6 +61,9 @@ def _filters(cursor, params: SearchParams) -> tuple[str, list]:
     if params.situacao:
         clauses.append("s.situacao = %s")
         values.append(params.situacao)
+    if params.salario is not None:
+        clauses.append("s.remuneracao >= %s")
+        values.append(params.salario)
 
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
     return where, values
@@ -69,6 +72,8 @@ def _filters(cursor, params: SearchParams) -> tuple[str, list]:
 _ORDER_COLUMNS = {
     "nome": "s.nome",
     "remuneracao": "s.remuneracao",
+    "cpf": "s.cpf_mascarado",
+    "cargo": "s.cargo",
 }
 _has_remuneracao: bool | None = None
 
@@ -96,7 +101,9 @@ def _order_sql(cursor, params: SearchParams) -> str:
         if not _view_has_remuneracao(cursor):
             return "s.nome ASC"
         return f"{column} {direction} NULLS LAST, s.nome ASC"
-    return f"{column} {direction}"
+    if params.ordenar == "cpf":
+        return f"regexp_replace(COALESCE(s.cpf_mascarado, ''), '\\D', '', 'g') {direction} NULLS LAST, s.nome ASC"
+    return f"{column} {direction} NULLS LAST, s.nome ASC"
 
 
 def search_servidores(params: SearchParams) -> dict:

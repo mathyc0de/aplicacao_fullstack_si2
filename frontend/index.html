@@ -22,6 +22,19 @@
   </head>
   <body>
     <div class="bg-grid"></div>
+
+    <div id="startup-loading" class="startup-loading" role="status" aria-live="polite" hidden>
+      <div class="startup-loading-card">
+        <span class="startup-spinner" aria-hidden="true"></span>
+        <div>
+          <strong class="startup-loading-title">Preparando ambiente</strong>
+          <p id="startup-loading-text" class="startup-loading-text">
+            Inicializando servidor e conectando ao banco...
+          </p>
+        </div>
+      </div>
+    </div>
+
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark">SF</span>
@@ -78,6 +91,20 @@
           <div class="field">
             <label for="limit">Limite por página</label>
             <input id="limit" name="limit" type="number" min="1" max="100" value="20" />
+          </div>
+          <div class="field">
+            <label for="salario">Salário (a partir de)</label>
+            <input id="salario" name="salario" type="number" step="0.01" min="0" placeholder="5000.00" />
+          </div>
+          <div class="field">
+            <label for="ordenar-select">Ordenar por</label>
+            <select id="ordenar-select" name="ordenar">
+              <option value="nome|asc">Nome (A–Z)</option>
+              <option value="remuneracao|asc">Salário (menor para maior)</option>
+              <option value="remuneracao|desc">Salário (maior para menor)</option>
+              <option value="cpf|asc">CPF (menor para maior)</option>
+              <option value="cargo|asc">Cargo (A–Z)</option>
+            </select>
           </div>
           <div class="actions">
             <button type="submit" class="btn primary">Consultar</button>

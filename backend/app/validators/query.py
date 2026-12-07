@@ -10,7 +10,7 @@ from app.validators.nome import validate_nome_exato, validate_similar
 from app.validators.uf import validate_uf
 
 
-SORT_FIELDS = {"nome", "remuneracao"}
+SORT_FIELDS = {"nome", "remuneracao", "cpf", "cargo"}
 SORT_DIRS = {"asc", "desc"}
 
 
@@ -22,6 +22,7 @@ class SearchParams:
     uf: str | None
     orgao: str | None
     situacao: str | None
+    salario: float | None
     page: int
     limit: int
     ordenar: str
@@ -37,6 +38,21 @@ def _optional_text(raw: str | None, field: str, *, min_len: int = 2) -> str | No
         raise InvalidStringError(f"O parâmetro {field} deve ter pelo menos {min_len} caracteres.")
     return value
 
+def _optional_salary(raw: str | None) -> float | None:
+    if raw is None or str(raw).strip() == "":
+        return None
+    cleaned = str(raw).strip().replace("R$", "").replace("r$", "").strip()
+    reject_sql_payload(cleaned, "salario")
+    # Aceita formato BR (5.000,00) ou ponto decimal (5000.00)
+    if "," in cleaned:
+        cleaned = cleaned.replace(".", "").replace(",", ".")
+    try:
+        value = float(cleaned)
+    except ValueError as exc:
+        raise InvalidParameterError("O parâmetro salario deve ser um número válido.") from exc
+    if value < 0:
+        raise InvalidParameterError("O parâmetro salario não pode ser negativo.")
+    return value
 
 def _positive_int(raw: str | None, field: str, default: int, maximum: int | None = None) -> int:
     if raw is None or raw == "":
@@ -60,6 +76,8 @@ def parse_search_params(args) -> SearchParams:
         "uf",
         "orgao",
         "situacao",
+        "salario",
+        "remuneracao",
         "page",
         "limit",
         "per_page",
@@ -104,13 +122,15 @@ def parse_search_params(args) -> SearchParams:
                 details={"situacao": situacao_raw},
             )
 
+    salario = _optional_salary(args.get("salario") if args.get("salario") is not None else args.get("remuneracao"))
+
     max_page = current_app.config["MAX_PAGE_SIZE"]
     default_page = current_app.config["DEFAULT_PAGE_SIZE"]
     limit_raw = args.get("limit", args.get("per_page"))
     limit = _positive_int(limit_raw, "limit", default_page, max_page)
     page = _positive_int(args.get("page"), "page", 1)
 
-    if not any([nome, similar, cargo, uf, orgao, situacao]):
+    if not any([nome, similar, cargo, uf, orgao, situacao, salario is not None]):
         raise InvalidParameterError("Informe ao menos um filtro de busca.")
 
     ordenar_raw = args.get("ordenar")
@@ -144,6 +164,7 @@ def parse_search_params(args) -> SearchParams:
         uf=uf,
         orgao=orgao,
         situacao=situacao,
+        salario=salario,
         page=page,
         limit=limit,
         ordenar=ordenar,

@@ -7,7 +7,23 @@ const ui = {
   card: document.getElementById("single-card"),
   pagination: document.getElementById("pagination"),
   hint: document.getElementById("results-hint"),
+  startupLoading: document.getElementById("startup-loading"),
+  startupLoadingText: document.getElementById("startup-loading-text"),
 };
+
+function setStartupLoading(visible, message) {
+  if (!ui.startupLoading) return;
+  if (message && ui.startupLoadingText) {
+    ui.startupLoadingText.textContent = message;
+  }
+  ui.startupLoading.hidden = !visible;
+}
+
+function updateStartupLoadingMessage(message) {
+  if (ui.startupLoadingText && message) {
+    ui.startupLoadingText.textContent = message;
+  }
+}
 
 let currentItems = [];
 
@@ -93,9 +109,12 @@ function renderDetail(item, { closable }) {
       (group) => `
         <section class="detail-group">
           <h4>${escapeHtml(group.titulo)}</h4>
-          <dl>
+          <dl class="detail-list">
             ${group.campos
-              .map(([rotulo, valor]) => `<dt>${escapeHtml(rotulo)}</dt><dd>${escapeHtml(valor)}</dd>`)
+              .map(
+                ([rotulo, valor]) =>
+                  `<div class="detail-item"><dt>${escapeHtml(rotulo)}</dt><dd>${escapeHtml(valor)}</dd></div>`
+              )
               .join("")}
           </dl>
         </section>`

@@ -1,7 +1,7 @@
 let lastFilters = {};
 
 function hasActiveFilters(filters = lastFilters) {
-  return ["nome", "similar", "cargo", "orgao", "uf", "situacao"].some(
+  return ["nome", "similar", "cargo", "orgao", "uf", "situacao", "salario"].some(
     (key) => filters[key]
   );
 }
@@ -9,6 +9,14 @@ function hasActiveFilters(filters = lastFilters) {
 function syncSortButtons() {
   const current = lastFilters.ordenar || "nome";
   const direction = lastFilters.ordem || (current === "remuneracao" ? "desc" : "asc");
+  const select = document.getElementById("ordenar-select");
+  if (select) {
+    const targetValue = `${current}|${direction}`;
+    const hasOption = Array.from(select.options).some((opt) => opt.value === targetValue);
+    if (hasOption) {
+      select.value = targetValue;
+    }
+  }
   document.querySelectorAll(".sort-btn").forEach((btn) => {
     const header = btn.closest("th");
     if (btn.dataset.ordenar === current) {
@@ -52,10 +60,13 @@ function bindSearchForm() {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
+      const collected = collectFilters(form);
+      const [ordenar, ordem] = (collected.ordenar || "nome|asc").split("|");
+      delete collected.ordenar;
       lastFilters = {
-        ...collectFilters(form),
-        ordenar: lastFilters.ordenar,
-        ordem: lastFilters.ordem,
+        ...collected,
+        ordenar,
+        ordem,
       };
       runSearch(1);
     } catch (error) {
@@ -70,6 +81,8 @@ function bindSearchForm() {
     document.querySelectorAll(".sort-btn").forEach((btn) => {
       btn.closest("th").removeAttribute("aria-sort");
     });
+    const select = document.getElementById("ordenar-select");
+    if (select) select.value = "nome|asc";
     setStatus("idle", "aguardando");
   });
   document.getElementById("prev-page").addEventListener("click", () => {
@@ -94,6 +107,7 @@ function bindSortHeaders() {
         lastFilters.ordenar = key;
         lastFilters.ordem = key === "remuneracao" ? "desc" : "asc";
       }
+      syncSortButtons();
       runSearch(1);
     });
   });

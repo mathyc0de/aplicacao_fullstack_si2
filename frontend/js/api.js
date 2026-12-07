@@ -33,3 +33,7 @@ function fetchOrgaos() {
 function fetchUfs() {
   return apiGet(`${AppConfig.apiBase}/ufs`);
 }
+
+function fetchHealth() {
+  return apiGet(AppConfig.healthUrl);
+}
