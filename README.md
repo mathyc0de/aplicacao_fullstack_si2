@@ -34,6 +34,14 @@ GET /health
 A API rejeita tentativas de SQL injection, valida UF/cargo/órgão, pagina
 resultados múltiplos, aplica timeout de consulta e limita buscas simultâneas.
 
+## Deploy no Render (serviço único)
+
+O `Dockerfile` da raiz gera uma imagem em que a própria API Flask serve o
+frontend (`FRONTEND_DIR=/app/frontend`): uma URL só, sem regras de Rewrite.
+No Render: Web Service, Language Docker, Root Directory vazio (raiz do repo),
+Dockerfile Path `./Dockerfile`, Health Check Path `/health` e a variável
+`DATABASE_URL` com a string do Neon. O `docker compose` local não muda.
+
 ## Desktop (adicional)
 
 O cliente gráfico em `desktop/` consome a mesma API e não entra no Docker.
