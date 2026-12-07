@@ -1,6 +1,7 @@
 import os
 
-bind = os.getenv("GUNICORN_BIND", "0.0.0.0:8000")
+_port = os.getenv("PORT", "8000")
+bind = os.getenv("GUNICORN_BIND", f"0.0.0.0:{_port}")
 workers = int(os.getenv("GUNICORN_WORKERS", "3"))
 threads = int(os.getenv("GUNICORN_THREADS", "4"))
 worker_class = "gthread"
