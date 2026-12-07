@@ -9,7 +9,7 @@ async function apiGet(path, params = {}) {
   try {
     response = await fetch(url.toString(), {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(90000),
     });
   } catch (error) {
     const wrapped = new Error(
