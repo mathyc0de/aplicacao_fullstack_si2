@@ -1,4 +1,5 @@
-from flask import Flask, jsonify
+from pathlib import Path
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
@@ -13,8 +14,21 @@ from app.errors import ApiError, TooManySearchesError
 
 
 def create_app(config_class=Config) -> Flask:
-    app = Flask(__name__)
+def create_app(config_class=Config) -> Flask:
+    frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+
+    app = Flask(
+        __name__,
+        static_folder=str(frontend_dir),
+        static_url_path=""
+    )
+
     app.config.from_object(config_class)
+
+    @app.get("/")
+    def index():
+        return send_from_directory(frontend_dir, "index.html")
+    
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     limiter = Limiter(
