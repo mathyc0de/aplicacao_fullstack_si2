@@ -1,0 +1,10 @@
+.git
+db
+desktop
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.pyc
+**/.env
+*.odt
+*.pdf
