@@ -14,7 +14,6 @@ from app.errors import ApiError, TooManySearchesError
 
 
 def create_app(config_class=Config) -> Flask:
-def create_app(config_class=Config) -> Flask:
     frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
 
     app = Flask(
