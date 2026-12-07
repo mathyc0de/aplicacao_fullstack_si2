@@ -8,7 +8,6 @@ from app.blueprints import catalogos_bp, health_bp, servidores_bp
 from app.blueprints.stats import stats_bp
 from app.logging_setup import configure_logging
 from app.config import Config
-from app.db import close_connection
 from app.errors import ApiError, TooManySearchesError
 
 
@@ -30,7 +29,6 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(servidores_bp)
     app.register_blueprint(catalogos_bp)
     app.register_blueprint(stats_bp)
-    app.teardown_appcontext(close_connection)
 
     @app.errorhandler(ApiError)
     def handle_api_error(error: ApiError):

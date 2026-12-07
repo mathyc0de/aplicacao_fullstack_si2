@@ -19,7 +19,17 @@ function syncSortButtons() {
   });
 }
 
+let searchInFlight = false;
+
 async function runSearch(page = 1) {
+  if (searchInFlight) {
+    return;
+  }
+  searchInFlight = true;
+  const submit = document.querySelector("#search-form button[type='submit']");
+  if (submit) {
+    submit.disabled = true;
+  }
   showAlert("");
   setStatus("idle", "consultando");
   try {
@@ -44,6 +54,11 @@ async function runSearch(page = 1) {
     renderEmpty("Não foi possível concluir a consulta.");
     showAlert(typeof humanizeApiError === "function" ? humanizeApiError(error) : error.message);
     setStatus("err", error.payload?.error || "erro");
+  } finally {
+    searchInFlight = false;
+    if (submit) {
+      submit.disabled = false;
+    }
   }
 }
 

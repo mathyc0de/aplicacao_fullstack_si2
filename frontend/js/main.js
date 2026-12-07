@@ -1,27 +1,8 @@
-function ufsDoCatalogo(payload) {
-  const todas = payload?.todas;
-  if (Array.isArray(todas) && todas.length) {
-    return todas;
-  }
-  const items = payload?.items;
-  if (Array.isArray(items) && items.length) {
-    return items.map((item) => String(item.uf || item).trim()).filter(Boolean);
-  }
-  return AppConfig.ufs;
-}
-
 async function hydrateCatalogs() {
-  const [ufs, cargos, orgaos] = await Promise.all([
-    fetchUfs().catch(() => ({})),
+  const [cargos, orgaos] = await Promise.all([
     fetchCargos().catch(() => ({ items: [] })),
     fetchOrgaos().catch(() => ({ items: [] })),
   ]);
-  fillSelect(
-    document.getElementById("uf"),
-    ufsDoCatalogo(ufs),
-    (uf) => uf,
-    (uf) => uf
-  );
   fillDatalist(
     document.getElementById("cargos-list"),
     (cargos.items || []).map((item) => item.descricao)
@@ -32,11 +13,17 @@ async function hydrateCatalogs() {
   );
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
-  await hydrateCatalogs();
+document.addEventListener("DOMContentLoaded", () => {
+  fillSelect(
+    document.getElementById("uf"),
+    AppConfig.ufs,
+    (uf) => uf,
+    (uf) => uf
+  );
   bindSearchForm();
   bindResultsTable();
   if (typeof bindSortHeaders === "function") {
     bindSortHeaders();
   }
+  hydrateCatalogs();
 });
