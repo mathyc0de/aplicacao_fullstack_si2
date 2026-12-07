@@ -18,3 +18,6 @@ class Config:
     # Quantos proxies confiáveis ficam na frente da API (nginx local, balanceador
     # do Render). Usado para obter o IP real do cliente no limitador de consultas.
     TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "1"))
+    # Pasta com index.html/css/js. Quando definida, o Flask também serve o
+    # frontend (deploy de serviço único no Render). Vazia: só a API.
+    FRONTEND_DIR = os.getenv("FRONTEND_DIR", "")

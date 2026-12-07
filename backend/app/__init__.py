@@ -5,7 +5,10 @@ from flask_limiter.errors import RateLimitExceeded
 from flask_limiter.util import get_remote_address
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import os
+
 from app.blueprints import catalogos_bp, health_bp, servidores_bp
+from app.blueprints.frontend import create_frontend_blueprint
 from app.blueprints.stats import stats_bp
 from app.logging_setup import configure_logging
 from app.config import Config
@@ -40,6 +43,13 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(servidores_bp)
     app.register_blueprint(catalogos_bp)
     app.register_blueprint(stats_bp)
+    frontend_dir = app.config.get("FRONTEND_DIR")
+    if frontend_dir and os.path.isdir(frontend_dir):
+        frontend_bp = create_frontend_blueprint(frontend_dir)
+        # Carregar a página pede ~15 arquivos; não pode consumir o limite da API.
+        limiter.exempt(frontend_bp)
+        app.register_blueprint(frontend_bp)
+        app.logger.info("Servindo o frontend a partir de %s", frontend_dir)
     app.teardown_appcontext(close_connection)
 
     @app.errorhandler(ApiError)
