@@ -12,3 +12,10 @@ services:
         value: "1"
       - key: GUNICORN_THREADS
         value: "4"
+
+  - type: web
+    name: app-aplicacao-fullstack-si2-karoline-web
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
