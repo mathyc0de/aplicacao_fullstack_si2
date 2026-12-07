@@ -114,7 +114,7 @@ SELECT left(pg_temp.limpa(f[1]), 200)                               AS nome,
        left(pg_temp.limpa(f[13]), 200)                              AS fund_legal,
        left(NULLIF(btrim(pg_temp.limpa(f[14]), ' ,'), ''), 200)     AS portaria,
        pg_temp.data_br(pg_temp.limpa(f[15]))                        AS dt,
-       left(pg_temp.limpa(f[17], 200))                              AS nome_ocorrencia,
+       left(pg_temp.limpa(f[16]), 200)                              AS nome_ocorrencia,
        pg_temp.data_br(pg_temp.limpa(f[17]))                        AS data_ingresso,
        pg_temp.valor_br(pg_temp.limpa(f[18]))                       AS valor
 FROM (SELECT string_to_array(linha, ';') AS f FROM raw_apos) x
