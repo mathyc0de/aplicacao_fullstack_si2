@@ -5,7 +5,7 @@
 const Backend = {
   ready: false,
   pollIntervalMs: 3000,
-  requestTimeoutMs: 8000,
+  requestTimeoutMs: 60000,
 };
 
 async function checkBackendHealth() {
